@@ -646,6 +646,32 @@ every Chinese page returning 404 from every link to it. `scripts/i18n.test.mjs`
 now asserts the route against the prefix, so never cast the segment to a
 `Locale`.
 
+**The fix did not reach the URLs Google had already collected, and that took
+a year's worth of 404s to notice.** Search Console reports **12 pages
+indexed against 326 not**, and the largest fixable slice of the second number
+is `찾을 수 없음(404)` at 82 — of which `/zh-Hant/*` and `/pt-BR/*` are 56,
+both still answering 404 in production while their lowercase forms answer
+200. A crawler goes on asking for an address long after the route stops
+generating it, so correcting the route closed the bug and left the evidence
+of it on the site. `middleware.ts` sends those on with a 308 now, derived
+from the register so an eleventh cased locale is covered by existing.
+
+**It cannot be a `redirects()` rule, and that is the part worth keeping.**
+Next matches a redirect `source` **case-insensitively**, so a rule from
+`/zh-Hant/:path*` also matches `/zh-hant/...` and sends it to itself.
+Measured rather than reasoned about: with that rule in `next.config.ts`,
+`/zh-hant/guides/…` answered 308 and `curl -L` gave up at five hops — every
+Chinese and Brazilian page on the site in an infinite loop, from a change
+whose entire purpose was to stop pages 404ing. A comparison in JavaScript is
+case-sensitive and cannot do that, which is the whole reason the file exists.
+
+Two assertions in `scripts/i18n.test.mjs`, because the file has one derived
+half and one written half: the pairs come from the register and cannot drift,
+but `matcher` is a literal, so a new cased locale would be derived into the
+redirect and never reach it — **middleware that does not run looks exactly
+like middleware that decided to do nothing**. Both were proved by planting
+them, and both go green again on restore.
+
 The translated template renders **less** than the English one: no artwork and
 no booking graphic. Those carry English text, and a translated page that
 funnels into English is worse than one that stops honestly. Sources stay in

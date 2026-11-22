@@ -311,3 +311,57 @@ test("a translation's dateModified cannot outrun its source", () => {
       "was copied from",
   );
 });
+
+/**
+ * The cased locale paths, and the loop that nearly shipped instead.
+ *
+ * `zh-Hant` and `pt-BR` carry a capital because hreflang wants one, and a URL
+ * path is case-sensitive, so their paths are `/zh-hant` and `/pt-br`. The
+ * route once generated the segment from the tag; that is fixed, and what the
+ * fix could not undo is that Google collected those URLs first. They are 56
+ * of the 82 pages Search Console reports as `찾을 수 없음(404)`.
+ *
+ * `middleware.ts` sends them on with a 308, and it has to be middleware: Next
+ * matches a redirect `source` case-insensitively, so the same rule written in
+ * `next.config.ts` also catches the lowercase form and sends it to itself.
+ * That was measured, not guessed — `/zh-hant/guides/…` answered 308 and
+ * `curl -L` gave up at five hops, every Chinese and Brazilian page on the
+ * site looping, from a change whose only purpose was to stop pages 404ing.
+ *
+ * Two assertions, because the file has one derived half and one written half.
+ * The pairs come from the register and cannot drift; the `matcher` is a
+ * literal, so an eleventh cased locale would be derived into the redirect and
+ * never reach it — middleware that does not run looks exactly like middleware
+ * that decided to do nothing.
+ */
+const mw = await readFile(new URL("../middleware.ts", import.meta.url), "utf8");
+const cfg = await readFile(new URL("../next.config.ts", import.meta.url), "utf8");
+
+const casedLocales = [...src.matchAll(/tag: "([A-Za-z-]+)",\s*\n\s*prefix: "([^"]*)",/g)]
+  .map(([, tag, prefix]) => ({ tag, prefix }))
+  .filter((l) => l.prefix && `/${l.tag}` !== l.prefix);
+
+test("every locale whose tag is not its path is in the middleware matcher", () => {
+  assert.ok(casedLocales.length > 0, "the register has no cased locale to check");
+  const matcher = mw.slice(mw.indexOf("matcher:"));
+  for (const { tag, prefix } of casedLocales) {
+    assert.ok(
+      matcher.includes(`"/${tag}"`) && matcher.includes(`"/${tag}/:path*"`),
+      `/${tag} redirects to ${prefix} in middleware.ts, but the matcher does ` +
+        `not name it, so the middleware never runs for it and every URL ` +
+        `Google holds under /${tag} goes on answering 404`,
+    );
+  }
+});
+
+test("no cased locale path is redirected from next.config.ts", () => {
+  for (const { tag } of casedLocales) {
+    assert.ok(
+      !new RegExp(`source:\\s*[\`"']/${tag}`, "i").test(cfg),
+      `next.config.ts redirects /${tag}, and Next matches a redirect source ` +
+        `case-insensitively — so that rule also matches the lowercase path ` +
+        `and sends it to itself. Measured: five hops and no page. This ` +
+        `belongs in middleware.ts, where the comparison is JavaScript.`,
+    );
+  }
+});

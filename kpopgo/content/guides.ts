@@ -382,7 +382,7 @@ export const guides: Guide[] = [
       },
       {
         label: "SCMP — penalties under the revised Performances Act, in force 28 Aug 2026",
-        url: "https://www.scmp.com/week-asia/lifestyle/article/3360219/south-korean-ticket-touts-face-music-when-new-penalties-come-play",
+        url: "https://www.scmp.com/week-asia/lifestyle-culture/article/3360219/south-korean-ticket-touts-face-music-when-new-penalties-come-play",
       },
     ],
   },
@@ -3175,7 +3175,7 @@ export const guides: Guide[] = [
         "The chart this page is read from. It is drawn for baseball — the dugouts are on it — and it is the authority on where a numbered block is, not on what is sold for your show.",
       credit: "서울시설공단 (Seoul Facilities Corporation)",
       licence: "공공누리 제1유형: 출처표시 (KOGL Type 1: Attribution)",
-      licenceUrl: "https://www.kogl.or.kr/info/license.do",
+      licenceUrl: "https://www.kogl.or.kr/info/licenseType1.do",
       sourceUrl: "https://www.sisul.or.kr/open_content/skydome/introduce/seat.jsp",
       upstream: "https://www.sisul.or.kr/open_content/skydome/images/seat2026.jpg",
       taken: "2026-10-22",
